@@ -84,6 +84,7 @@ h2{font-size:20px;font-weight:700;margin:2px 0 12px}
 .li:last-child{border-bottom:0}
 .li > span:first-child{flex:1;min-width:0}
 .li .meta{text-align:right;max-width:52%}
+.li .ml{display:block;text-align:left;max-width:none;margin-top:2px}
 .li.add{color:var(--green);font-weight:700}
 .inp{width:100%;background:var(--s2);border:1px solid var(--line);color:#fff;font:inherit;font-size:16px;border-radius:12px;padding:11px 12px;min-height:46px;-webkit-appearance:none;appearance:none;outline:none}
 .inp:focus{border-color:#fff}
@@ -137,6 +138,32 @@ input[type=date].inp{min-height:46px}
 #splash .in{max-width:440px}
 #splash .dot{width:44px;height:5px;background:var(--green);border-radius:3px;margin-bottom:20px}
 #splash p{font-size:27px;font-weight:700;line-height:1.24;margin:0;letter-spacing:-.01em}
+.pills{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -16px 8px;padding:0 16px 4px;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pills button{flex:none;border:1px solid var(--line);background:var(--s2);color:#ddd;font-size:14px;font-weight:600;padding:8px 15px;border-radius:999px;min-height:40px}
+.pills button.on{background:#fff;color:#000;border-color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.kpi{background:var(--s1);border:1px solid #1c1c1c;border-radius:14px;padding:12px;min-width:0}
+.kpi .k{color:var(--muted);font-size:12px}
+.kpi .v{font-size:22px;font-weight:700;margin-top:4px;line-height:1.15}
+.kpi .s{color:var(--dim);font-size:11.5px;margin-top:4px}
+.trend{font-size:13.5px;font-weight:700;white-space:nowrap;color:var(--muted)}
+.trend.up{color:var(--green)}
+.trend.few{font-weight:500;color:var(--dim)}
+.mtable{background:var(--s1);border:1px solid #1c1c1c;border-radius:14px;overflow:hidden}
+.mrow{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr));gap:8px;align-items:center;padding:11px 12px;border:0;border-bottom:1px solid #1d1d1d;width:100%;background:none;color:#fff;font-size:14px;text-align:right}
+.mrow>span:first-child{text-align:left;line-height:1.25}
+.mrow.head{color:var(--dim);font-size:11.5px;font-weight:600}
+.mrow:last-child{border-bottom:0}
+.study .t{font-weight:700;font-size:15px;line-height:1.3}
+.study .src{color:var(--muted);font-size:12.5px;margin-top:5px}
+.tag{display:inline-block;border:1px solid var(--line);color:#ddd;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:7px;margin-top:9px}
+.study p{font-size:14px;margin:9px 0 0;color:#e6e6e6}
+.study p.lim{color:var(--muted);font-size:13px}
+.study a{display:inline-block;margin-top:10px;color:var(--green);font-weight:700;text-decoration:none;font-size:14.5px;padding:6px 0}
+details.guide summary{font-weight:700;font-size:15px;cursor:pointer;min-height:28px}
+details.guide p{font-size:14px;color:#e0e0e0;margin:10px 0 0}
+.v.pos{color:var(--green)}
 #toast{position:fixed;left:50%;bottom:calc(var(--tab-h) + var(--safe-b) + 14px);transform:translateX(-50%) translateY(16px);background:#fff;color:#000;font-weight:600;font-size:14px;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
@@ -154,6 +181,7 @@ input[type=date].inp{min-height:46px}
 
 /* ---------- Costanti ---------- */
 const KEY='diario-allenamento-v1';
+const DEMO=false;
 const MUSCLES=['Petto','Dorso','Deltoide anteriore','Deltoide laterale','Deltoide posteriore','Bicipiti','Tricipiti','Quadricipiti','Femorali','Glutei','Addome','Polpacci'];
 const TYPES={
   bilanciere:{label:'Bilanciere',unit:'kg per lato',load:true},
@@ -209,7 +237,7 @@ const ICONS={
   peso:'<svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M8.5 9.5a5 5 0 0 1 7 0M12 9.5l1.4-1.8"/></svg>',
   scheda:'<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.8" cy="6" r="1"/><circle cx="4.8" cy="12" r="1"/><circle cx="4.8" cy="18" r="1"/></svg>'
 };
-const TABS=[['oggi','Oggi'],['calendario','Calendario'],['grafici','Grafici'],['peso','Peso'],['scheda','Scheda']];
+const TABS=[['oggi','Oggi'],['calendario','Calendario'],['grafici','Analisi'],['peso','Peso'],['scheda','Scheda']];
 
 /* ---------- Utilità ---------- */
 const $=s=>document.querySelector(s);
@@ -322,7 +350,7 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 const now=new Date();
 const ui={tab:'oggi',editingId:null,editorSid:null,reorder:false,startDay:null,startDate:null,
   cal:{y:now.getFullYear(),m:now.getMonth()},
-  chart:{exId:null,metric:'e1rm',period:'3m',sel:null},
+  an:{view:'sintesi',weeks:8,exId:null,metric:'e1rm',sel:null,cmp:4,day:''},
   weight:{period:'3m',sel:null},weekOffset:0,geo:{},sheet:null,picker:null,slotDraft:null,cb:null};
 
 /* ---------- Modello ---------- */
@@ -347,17 +375,20 @@ function chartLoad(ex,load,date){
 function e1rm(w,reps,rir){if(w==null||!reps)return null;return w*(1+(reps+(rir||0))/30);}
 function hasDone(e){return e.blocks.some(b=>b.sets.some(x=>x.done));}
 function entryMetrics(e,date){
-  const ex=exOf(e.exId);let best1rm=null,vol=0,reps=0,best=0,sets=0;
+  const ex=exOf(e.exId);let best1rm=null,vol=0,reps=0,best=0,sets=0,rs=0,rn=0;const T=typeOf(ex);
   e.blocks.forEach(b=>{
     b.sets.forEach(st=>{if(!st.done)return;sets++;const r=num(st.reps)||0;reps+=r;best=Math.max(best,r);const L=chartLoad(ex,num(st.load),date);if(L!=null)vol+=L*r;});
-    if(b.kind!=='restpause'&&b.sets.length){const last=b.sets[b.sets.length-1];if(last.done&&last.rir!=null){const v=e1rm(chartLoad(ex,num(last.load),date),num(last.reps),num(last.rir));if(v!=null&&(best1rm==null||v>best1rm))best1rm=v;}}
+    const last=b.sets[b.sets.length-1];
+    if(last&&last.done&&last.rir!=null&&!T.time){rs+=num(last.rir);rn++;}
+    if(b.kind!=='restpause'&&last&&last.done&&last.rir!=null){const v=e1rm(chartLoad(ex,num(last.load),date),num(last.reps),num(last.rir));if(v!=null&&(best1rm==null||v>best1rm))best1rm=v;}
   });
-  return {e1rm:best1rm,volume:vol,reps,best,sets};
+  return {e1rm:best1rm,volume:vol,reps,best,sets,rs,rn};
 }
 function sessionAgg(s,exId){
   let agg=null;
   s.entries.forEach(e=>{if(e.exId!==exId||e.skipped)return;const m=entryMetrics(e,s.date);if(!m.sets)return;
-    if(!agg)agg=Object.assign({},m);else{agg.e1rm=(agg.e1rm==null)?m.e1rm:(m.e1rm==null?agg.e1rm:Math.max(agg.e1rm,m.e1rm));agg.volume+=m.volume;agg.reps+=m.reps;agg.best=Math.max(agg.best,m.best);agg.sets+=m.sets;}});
+    if(!agg)agg=Object.assign({},m);else{agg.e1rm=(agg.e1rm==null)?m.e1rm:(m.e1rm==null?agg.e1rm:Math.max(agg.e1rm,m.e1rm));agg.volume+=m.volume;agg.reps+=m.reps;agg.best=Math.max(agg.best,m.best);agg.sets+=m.sets;agg.rs+=m.rs;agg.rn+=m.rn;}});
+  if(agg)agg.rir=agg.rn?agg.rs/agg.rn:null;
   return agg;
 }
 function historyFor(exId){
@@ -450,7 +481,7 @@ function render(){
   else{ui.editingId=null;
     if(ui.tab==='oggi'){const l=liveSess();h=l?renderEditor(l):renderStart();}
     else if(ui.tab==='calendario')h=renderCal();
-    else if(ui.tab==='grafici')h=renderCharts();
+    else if(ui.tab==='grafici')h=renderAnalisi();
     else if(ui.tab==='peso')h=renderPeso();
     else h=renderScheda();}
   $('#view').innerHTML=h;
@@ -519,15 +550,16 @@ function updateProg(){const s=edSess();const el=$('#prog');if(s&&el){const p=pro
 function syncRow(i,bi,si,st){const row=document.querySelector('[data-row="'+i+'-'+bi+'-'+si+'"]');if(!row)return;row.querySelectorAll('input[data-f]').forEach(inp=>{st[inp.dataset.f]=num(inp.value);});}
 
 function summaryHTML(s){
-  let sets=0,vol=0,rows='';
-  s.entries.forEach(e=>{if(e.skipped)return;const m=entryMetrics(e,s.date);if(!m.sets)return;sets+=m.sets;vol+=m.volume;
+  let sets=0,rs=0,rn=0,rows='';
+  s.entries.forEach(e=>{if(e.skipped)return;const m=entryMetrics(e,s.date);if(!m.sets)return;sets+=m.sets;rs+=m.rs;rn+=m.rn;
     const ex=exOf(e.exId);const T=typeOf(ex);const prev=findPrevEntry(s,e);const pm=prev?entryMetrics(prev.entry,prev.date):null;
-    rows+='<div class="det-ex"><div class="det-name">'+esc(ex.name)+'</div>';
-    if(T.load)rows+='<div class="meta">Massimale stimato '+fmt(m.e1rm)+' kg '+delta(m.e1rm,pm&&pm.e1rm)+' · Volume '+fmt(m.volume,0)+' kg '+delta(m.volume,pm&&pm.volume,0)+'</div>';
-    else rows+='<div class="meta">'+(T.time?'Secondi':'Ripetizioni')+' totali '+fmt(m.reps,0)+' '+delta(m.reps,pm&&pm.reps,0)+'</div>';
+    rows+='<div class="det-ex"><div class="det-name">'+esc(ex.name)+'</div><div class="det-sets">'+esc(entrySummary(e))+'</div>';
+    if(T.load)rows+='<div class="meta">Massimale stimato '+fmt(m.e1rm)+' kg '+deltaPct(m.e1rm,pm&&pm.e1rm)+'</div>';
+    else rows+='<div class="meta">'+(T.time?'Secondi':'Ripetizioni')+' nella serie migliore '+fmt(m.best,0)+' '+delta(m.best,pm&&pm.best,0)+'</div>';
     rows+='</div>';});
-  return '<h2>Seduta completata</h2><div class="meta">Giorno '+esc(s.day)+' · '+fmtDateLong(s.date)+'</div><div class="stats"><div class="stat"><div class="k">Serie</div><div class="v">'+sets+'</div></div><div class="stat"><div class="k">Volume</div><div class="v">'+fmt(vol,0)+' kg</div></div><div class="stat"><div class="k">Esercizi</div><div class="v">'+s.entries.filter(e=>!e.skipped&&hasDone(e)).length+'</div></div></div><div style="margin-top:10px">'+rows+'</div><div class="hint">Le differenze sono rispetto all’ultima volta che hai fatto lo stesso esercizio nella stessa posizione della scheda.</div><button class="btn primary block" data-act="close-sheet">Chiudi</button>';
+  return '<h2>Seduta completata</h2><div class="meta">Giorno '+esc(s.day)+' · '+fmtDateLong(s.date)+'</div><div class="stats"><div class="stat"><div class="k">Serie</div><div class="v">'+sets+'</div></div><div class="stat"><div class="k">Esercizi</div><div class="v">'+s.entries.filter(e=>!e.skipped&&hasDone(e)).length+'</div></div><div class="stat"><div class="k">RIR medio</div><div class="v">'+(rn?fmt(rs/rn):'–')+'</div></div></div><div style="margin-top:10px">'+rows+'</div><div class="hint">Il massimale stimato tiene conto insieme di carico, ripetizioni e RIR: se aumenti il carico e fai meno ripetizioni con lo stesso sforzo, non risulta un calo. Le differenze sono rispetto all’ultima volta nella stessa posizione della scheda.</div><button class="btn primary block" data-act="close-sheet">Chiudi</button>';
 }
+function deltaPct(a,b){if(a==null||b==null||!b)return '';const p=(a-b)/b*100;if(Math.abs(p)<0.5)return '<span class="neg">(=)</span>';return p>0?'<span class="pos">(+'+fmt(p)+'%)</span>':'<span class="neg">('+fmt(p)+'%)</span>';}
 function delta(a,b,d){if(a==null||b==null)return '';const x=a-b;if(Math.abs(x)<0.05)return '<span class="neg">(=)</span>';return x>0?'<span class="pos">(+'+fmt(x,d)+')</span>':'<span class="neg">('+fmt(x,d)+')</span>';}
 
 /* ---------- Dettaglio seduta ---------- */
@@ -599,35 +631,6 @@ function chartExercises(){
   return list;
 }
 function chartUnitNote(ex){return {bilanciere:'Carico totale, bilanciere compreso',manubri:'Carico per manubrio',unilaterale:'Carico per lato',macchina:'Carico della macchina o del cavo',corpo:'Peso corporeo più zavorra',corpo_rip:'',tempo:''}[ex.type]||'';}
-function renderCharts(){
-  const exs=chartExercises();
-  if(!ui.chart.exId||!db.exercises[ui.chart.exId]){const w=exs.find(x=>historyFor(x.id).length);ui.chart.exId=(w||exs[0]||{}).id;}
-  let h='<div class="view"><h1>Grafici</h1>';
-  if(!ui.chart.exId)return h+'<div class="empty">Nessun esercizio.</div></div>';
-  const ex=exOf(ui.chart.exId);const T=typeOf(ex);
-  const metrics=T.load?[['e1rm','Massimale stimato'],['volume','Volume']]:(T.time?[['best','Serie migliore'],['reps','Secondi totali']]:[['best','Serie migliore'],['reps','Ripetizioni totali']]);
-  if(!metrics.find(m=>m[0]===ui.chart.metric))ui.chart.metric=metrics[0][0];
-  const unit=T.load?'kg':(T.time?'s':'rip');const dec=ui.chart.metric==='volume'?0:1;
-  h+='<select class="inp" data-ch="chart-ex">'+exs.map(x=>'<option value="'+x.id+'"'+(x.id===ex.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>';
-  h+=segHTML('metric',metrics,ui.chart.metric)+segHTML('period',[['1m','1 mese'],['3m','3 mesi'],['tutto','Tutto']],ui.chart.period);
-  const hist=historyFor(ex.id);const from=periodStart(ui.chart.period);
-  let run=null;const all=[];
-  hist.forEach(p=>{const y=p[ui.chart.metric];if(y==null||isNaN(y))return;const pr=run!=null&&y>run+1e-9;if(run==null||y>run)run=y;all.push({id:p.sid,t:parseDate(p.date).getTime(),y,pr,date:p.date,day:p.day});});
-  const pts=all.filter(p=>!from||p.date>=from);
-  const note=ui.chart.metric==='e1rm'?'Stima dalla formula di Epley su ripetizioni + RIR dell’ultima serie di ogni blocco; rest pause escluso. '+chartUnitNote(ex)+'.':ui.chart.metric==='volume'?'Serie × ripetizioni × carico. '+chartUnitNote(ex)+'.':'';
-  if(!pts.length){h+='<div class="chart"><div class="empty">'+(all.length?'Nessun dato in questo periodo.':'Ancora nessun dato per questo esercizio.')+'</div></div>';}
-  else{
-    h+='<div class="chart" data-act="chart-tap" data-k="ex">'+lineChart('ex',pts,{sel:ui.chart.sel,label:ex.name})+'</div>';
-    const sel=pts.find(p=>p.id===ui.chart.sel);
-    if(sel){const i=pts.indexOf(sel);const pv=i>0?pts[i-1]:null;h+='<div class="info"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="det-name">'+fmtDateLong(sel.date)+' · Giorno '+esc(sel.day)+'</div><div class="big" style="font-size:22px">'+fmt(sel.y,dec)+' '+unit+' '+(pv?delta(sel.y,pv.y,dec):'')+'</div>'+(sel.pr?'<span class="badge" style="margin-left:0">Record</span>':'')+'</div><button class="btn small" data-act="open-sess" data-id="'+sel.id+'">Apri seduta</button></div></div>';}
-    else h+='<div class="hint">Tocca il grafico per vedere i dettagli di una seduta. I punti pieni sono i record.</div>';
-    const ys=pts.map(p=>p.y);const lastP=pts[pts.length-1];
-    h+='<div class="stats"><div class="stat"><div class="k">Ultimo</div><div class="v">'+fmt(lastP.y,dec)+'</div></div><div class="stat"><div class="k">Migliore</div><div class="v">'+fmt(Math.max.apply(null,ys),dec)+'</div></div><div class="stat"><div class="k">Variazione</div><div class="v">'+(pts.length>1?(lastP.y-pts[0].y>=0?'+':'')+fmt(lastP.y-pts[0].y,dec):'–')+'</div></div></div>';
-  }
-  if(note)h+='<div class="hint">'+esc(note)+'</div>';
-  h+=renderWeekly();
-  return h+'</div>';
-}
 function weekSets(start){
   const end=addDays(start,7);const res={};MUSCLES.forEach(m=>res[m]=0);
   db.sessions.forEach(s=>{const d=parseDate(s.date);if(d<start||d>=end)return;
@@ -644,10 +647,202 @@ function renderWeekly(){
   const shown=MUSCLES.filter(m=>cur[m]>0||avg[m]>0);
   const mx=Math.max.apply(null,[1].concat(shown.map(m=>Math.max(cur[m],avg[m]||0))));
   const lbl=start.getMonth()===end.getMonth()?start.getDate()+'–'+end.getDate()+' '+MESI_B[end.getMonth()]:start.getDate()+' '+MESI_B[start.getMonth()]+' – '+end.getDate()+' '+MESI_B[end.getMonth()];
-  let h='<div class="sec">Serie settimanali per muscolo</div><div class="cal-head"><button class="cal-nav" data-act="week-prev" aria-label="Settimana precedente">‹</button><div class="m" style="font-size:16px">'+lbl+'</div><button class="cal-nav" data-act="week-next"'+(ui.weekOffset>=0?' disabled':'')+' aria-label="Settimana successiva">›</button></div>';
+  let h='<div class="sec">Settimana per settimana</div><div class="cal-head"><button class="cal-nav" data-act="week-prev" aria-label="Settimana precedente">‹</button><div class="m" style="font-size:16px">'+weekLabel(start)+'</div><button class="cal-nav" data-act="week-next"'+(ui.weekOffset>=0?' disabled':'')+' aria-label="Settimana successiva">›</button></div>';
   if(!shown.length)return h+'<div class="empty">Nessuna serie registrata in questa settimana.</div>';
   h+='<div class="card">'+shown.map(m=>'<div class="bar-row"><span>'+m+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(cur[m]/mx*100).toFixed(1)+'%"></div></div><div class="bar-val">'+fmt(cur[m])+(avg[m]!=null?'<small>media '+fmt(avg[m])+'</small>':'')+'</div></div>').join('')+'</div>';
   return h+'<div class="hint">Serie confermate. Esercizio diretto per il muscolo = 1 serie, indiretto = 0,5 (metodo frazionario). La media considera le settimane con allenamenti tra le 4 precedenti. Le associazioni esercizio-muscolo si modificano nella Scheda.</div>';
+}
+
+/* ---------- Analisi ---------- */
+const DAY=864e5;
+const avgOf=a=>a.reduce((x,y)=>x+y,0)/a.length;
+function todayDate(){const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());}
+function firstSessionDate(){const ss=sessionsSorted().filter(s=>progress(s).done);return ss.length?parseDate(ss[0].date):null;}
+function windowFor(weeks,shift){
+  const to=addDays(todayDate(),1-7*(weeks||0)*(shift||0));const f0=firstSessionDate();
+  const from=weeks?addDays(to,-7*weeks):(f0||addDays(to,-28));
+  const effFrom=f0&&f0>from?f0:from;
+  return {from,to,weeks:Math.max(1,(to-effFrom)/(7*DAY))};
+}
+function inWin(ds,w){const d=parseDate(ds);return d>=w.from&&d<w.to;}
+function rangeLabel(w){const a=w.from,b=addDays(w.to,-1);return a.getDate()+' '+MESI_B[a.getMonth()]+' – '+b.getDate()+' '+MESI_B[b.getMonth()];}
+function weekLabel(start){const end=addDays(start,6);return start.getMonth()===end.getMonth()?start.getDate()+'–'+end.getDate()+' '+MESI_B[end.getMonth()]:start.getDate()+' '+MESI_B[start.getMonth()]+' – '+end.getDate()+' '+MESI_B[end.getMonth()];}
+function statsFor(w){
+  const ss=sessionsSorted().filter(s=>inWin(s.date,w)&&progress(s).done>0);
+  const mus={};MUSCLES.forEach(m=>{mus[m]={sets:0,rs:0,rn:0,days:{}};});
+  let sets=0,rs=0,rn=0;const rr=[0,0,0];
+  ss.forEach(s=>s.entries.forEach(e=>{if(e.skipped)return;const ex=db.exercises[e.exId];if(!ex)return;const T=typeOf(ex);
+    e.blocks.forEach(b=>{const done=b.sets.filter(x=>x.done);const n=done.length;if(!n)return;sets+=n;
+      if(!T.time)done.forEach(x=>{const r=num(x.reps);if(r==null)return;rr[r<=5?0:r<=12?1:2]++;});
+      const last=b.sets[b.sets.length-1];const rir=(!T.time&&last.done&&last.rir!=null)?num(last.rir):null;
+      if(rir!=null){rs+=rir;rn++;}
+      ex.muscles.p.forEach(m=>{const o=mus[m];if(!o)return;o.sets+=n;o.days[s.date]=1;if(rir!=null){o.rs+=rir;o.rn++;}});
+      ex.muscles.s.forEach(m=>{const o=mus[m];if(o)o.sets+=0.5*n;});});}));
+  return {sessions:ss.length,sets,rir:rn?rs/rn:null,rr,mus};
+}
+function weightStats(w){
+  const ws=weightsSorted().filter(x=>inWin(x.date,w));if(!ws.length)return null;
+  const mean=avgOf(ws.map(x=>x.kg));const out={mean,n:ws.length,pct:null};
+  const xs=ws.map(x=>parseDate(x.date).getTime()/DAY);
+  if(ws.length>=2&&xs[xs.length-1]-xs[0]>=7){const mx=avgOf(xs);let sxy=0,sxx=0;xs.forEach((x,i)=>{sxy+=(x-mx)*(ws[i].kg-mean);sxx+=(x-mx)*(x-mx);});if(sxx>0)out.pct=(sxy/sxx)*7/mean*100;}
+  return out;
+}
+function trendOf(exId,w,day){
+  const T=typeOf(exOf(exId));const key=T.load?'e1rm':'best';
+  const pts=historyFor(exId).filter(p=>p[key]!=null&&inWin(p.date,w)&&(!day||p.day===day));
+  const r={n:pts.length,last:pts.length?pts[pts.length-1][key]:null,pct:null,cls:null};
+  if(pts.length>=4){const g={};pts.forEach(p=>{(g[p.day]=g[p.day]||[]).push({x:parseDate(p.date).getTime()/DAY,y:p[key]});});
+    let sxy=0,sxx=0;Object.keys(g).forEach(k=>{const arr=g[k];if(arr.length<2)return;const mx=avgOf(arr.map(q=>q.x)),my=avgOf(arr.map(q=>q.y));arr.forEach(q=>{sxy+=(q.x-mx)*(q.y-my);sxx+=(q.x-mx)*(q.x-mx);});});
+    const my=avgOf(pts.map(p=>p[key]));
+    if(sxx>0&&my){r.pct=(sxy/sxx)*30/my*100;r.cls=r.pct>2?'up':r.pct<-2?'down':'flat';}}
+  return r;
+}
+function trendLabel(t){if(!t.cls)return t.n+(t.n===1?' seduta':' sedute');const p=(t.pct>=0?'+':'')+fmt(t.pct)+'%/mese';return (t.cls==='up'?'↑ ':t.cls==='down'?'↓ ':'→ ')+p;}
+function tile(k,v,s){return '<div class="kpi"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>';}
+function signed(x,d){if(x==null||isNaN(x))return '–';return (x>0?'+':'')+fmt(x,d);}
+function unitOf(ex,metric){const T=typeOf(ex);if(metric==='rir')return 'RIR';if(metric==='e1rm'||metric==='volume')return 'kg';return T.time?'s':'rip';}
+function chartExercisesWithData(){return chartExercises().filter(x=>historyFor(x.id).length);}
+
+function renderAnalisi(){
+  const a=ui.an;const views=[['sintesi','Sintesi'],['esercizi','Esercizi'],['muscoli','Muscoli'],['confronto','Confronto'],['studi','Studi']];
+  let h='<div class="view"><h1>Analisi</h1>'+(DEMO?'<div class="hint" style="margin-top:-6px">Anteprima con 8 settimane di dati di esempio inventati.</div>':'')+'<div class="pills">'+views.map(([k,l])=>'<button data-act="an-view" data-v="'+k+'" class="'+(a.view===k?'on':'')+'">'+l+'</button>').join('')+'</div>';
+  h+=a.view==='esercizi'?anEsercizi():a.view==='muscoli'?anMuscoli():a.view==='confronto'?anConfronto():a.view==='studi'?anStudi():anSintesi();
+  return h+'</div>';
+}
+function weeksSeg(){return segHTML('an-weeks',[['4','4 sett.'],['8','8 sett.'],['12','12 sett.'],['0','Tutto']],String(ui.an.weeks));}
+
+function anSintesi(){
+  const w=windowFor(ui.an.weeks||null);const st=statsFor(w);
+  let h=weeksSeg();
+  if(!st.sessions)return h+'<div class="empty">Nessuna seduta in questo periodo.</div>'+guideHTML();
+  const ws=weightStats(w);
+  h+='<div class="kpis">'+tile('Sedute a settimana',fmt(st.sessions/w.weeks),'previste '+activeScheda().days.length)+tile('Serie a settimana',fmt(st.sets/w.weeks,0),st.sets+' serie nel periodo')+tile('RIR medio',st.rir==null?'–':fmt(st.rir),'ultima serie di ogni blocco')+tile('Peso',ws&&ws.pct!=null?signed(ws.pct)+'% a sett.':(ws?fmt(ws.mean)+' kg':'–'),ws?(ws.pct!=null?'media '+fmt(ws.mean)+' kg':'servono pesate su almeno 7 giorni'):'nessuna pesata nel periodo')+'</div>';
+  const rows=chartExercises().map(ex=>({ex,t:trendOf(ex.id,w)})).filter(r=>r.t.n>0);
+  const c={up:0,flat:0,down:0,few:0};rows.forEach(r=>{c[r.t.cls||'few']++;});
+  h+='<div class="sec">Andamento della prestazione</div><div class="meta" style="margin-bottom:8px">'+c.up+' in crescita · '+c.flat+' stabili · '+c.down+' in calo'+(c.few?' · '+c.few+' con meno di 4 sedute':'')+'</div>';
+  h+='<div class="list">'+rows.map(r=>{const u=' '+unitOf(r.ex,typeOf(r.ex).load?'e1rm':'best');return '<button class="li" data-act="an-ex" data-id="'+r.ex.id+'"><span>'+esc(r.ex.name)+'<span class="meta ml">'+(typeOf(r.ex).load?'massimale stimato ':'serie migliore ')+fmt(r.t.last)+u+'</span></span><span class="trend '+(r.t.cls||'few')+'">'+trendLabel(r.t)+'</span></button>';}).join('')+'</div>';
+  const tot=st.rr[0]+st.rr[1]+st.rr[2];
+  if(tot)h+='<div class="sec">Serie per numero di ripetizioni</div><div class="stats">'+[['1–5 rip',0],['6–12 rip',1],['13 o più',2]].map(([l,i])=>'<div class="stat"><div class="k">'+l+'</div><div class="v">'+fmt(st.rr[i]/tot*100,0)+'%</div></div>').join('')+'</div>';
+  return h+guideHTML();
+}
+function guideHTML(){
+  return '<details class="card guide" style="margin-top:16px"><summary>Come leggere questi dati</summary>'+
+  '<p><b>Prestazione, non tonnellaggio.</b> L’indicatore principale di ogni esercizio è il massimale stimato, che tiene conto insieme di carico, ripetizioni e RIR: se aumenti il carico e fai meno ripetizioni con lo stesso sforzo, non risulta un calo. Il tonnellaggio invece scende, ma la crescita muscolare risulta simile su un ampio intervallo di carichi.</p>'+
+  '<p><b>Il volume si conta in serie.</b> Per l’ipertrofia il numero di serie vicine al cedimento descrive lo stimolo meglio del tonnellaggio. Più serie a settimana si associano in media a più crescita, con rendimenti decrescenti.</p>'+
+  '<p><b>Vicinanza al cedimento.</b> La crescita tende ad aumentare chiudendo le serie più vicine al cedimento, senza un vantaggio chiaro nell’arrivarci sempre. Il RIR medio ti dice a che distanza stai lavorando.</p>'+
+  '<p><b>Quanto fidarsi delle variazioni.</b> In media si sbaglia la stima del RIR di circa una ripetizione, che con questa formula vale il 2–3% del massimale stimato. Per questo un esercizio risulta in crescita o in calo solo oltre il 2% al mese, calcolato su almeno 4 sedute: è una soglia scelta per l’app, non presa da uno studio. La tendenza confronta ogni giorno della scheda con sé stesso (lo squat del giorno A con lo squat del giorno A), così le ripetizioni diverse tra i giorni non falsano il calcolo.</p>'+
+  '<p><b>Frequenza.</b> A parità di serie settimanali conta poco per la crescita, di più per la forza.</p>'+
+  '<p><b>Deficit calorico.</b> In deficit è normale che la forza tenga più della massa muscolare. Come riferimento per conservare la massa muscolare si indica un calo di peso di circa 0,5–1% a settimana.</p>'+
+  '<p><button class="lnk" data-act="an-view" data-v="studi" style="color:var(--green)">Vedi gli studi →</button></p></details>';
+}
+
+function repRecords(exId){
+  const ex=exOf(exId);if(!typeOf(ex).load)return [];const best={};
+  sessionsSorted().forEach(s=>s.entries.forEach(e=>{if(e.exId!==exId||e.skipped)return;e.blocks.forEach(b=>{if(b.kind==='restpause')return;b.sets.forEach(x=>{if(!x.done)return;const r=num(x.reps),l=num(x.load);if(r==null||l==null)return;if(!best[r]||l>best[r].l)best[r]={l,date:s.date,sid:s.id};});});}));
+  return Object.keys(best).map(Number).sort((a,b)=>a-b).map(r=>Object.assign({r},best[r]));
+}
+function anEsercizi(){
+  const exs=chartExercises();
+  if(!ui.an.exId||!db.exercises[ui.an.exId]){const wx=exs.find(x=>historyFor(x.id).length);ui.an.exId=(wx||exs[0]||{}).id;}
+  if(!ui.an.exId)return '<div class="empty">Nessun esercizio.</div>';
+  const ex=exOf(ui.an.exId);const T=typeOf(ex);
+  const metrics=T.load?[['e1rm','Massimale'],['rir','RIR'],['volume','Tonnellaggio']]:(T.time?[['best','Serie migliore'],['reps','Totale']]:[['best','Serie migliore'],['reps','Totale'],['rir','RIR']]);
+  if(!metrics.find(m=>m[0]===ui.an.metric))ui.an.metric=metrics[0][0];
+  const mk=ui.an.metric;const unit=unitOf(ex,mk);const dec=mk==='volume'?0:1;
+  const histAll=historyFor(ex.id);const days=[];histAll.forEach(p=>{if(days.indexOf(p.day)<0)days.push(p.day);});days.sort();
+  if(ui.an.day&&days.indexOf(ui.an.day)<0)ui.an.day='';
+  let h='<select class="inp" data-ch="an-ex-sel">'+exs.map(x=>'<option value="'+x.id+'"'+(x.id===ex.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>'+weeksSeg()+(days.length>1?segHTML('an-day',[['','Tutti i giorni']].concat(days.map(d=>[d,'Giorno '+d])),ui.an.day):'')+segHTML('an-metric',metrics,mk);
+  const w=windowFor(ui.an.weeks||null);const hist=histAll.filter(p=>!ui.an.day||p.day===ui.an.day);
+  let run=null;const all=[];
+  hist.forEach(p=>{const y=p[mk];if(y==null||isNaN(y))return;const prOk=mk==='e1rm'||mk==='best'||mk==='reps';const pr=prOk&&run!=null&&y>run+1e-9;if(run==null||y>run)run=y;all.push({id:p.sid,t:parseDate(p.date).getTime(),y,pr,date:p.date,day:p.day});});
+  const pts=all.filter(p=>inWin(p.date,w));
+  if(!pts.length)h+='<div class="chart"><div class="empty">'+(all.length?'Nessun dato in questo periodo.':'Ancora nessun dato per questo esercizio.')+'</div></div>';
+  else{
+    h+='<div class="chart" data-act="chart-tap" data-k="ex">'+lineChart('ex',pts,{sel:ui.an.sel,label:ex.name})+'</div>';
+    const sel=pts.find(p=>p.id===ui.an.sel);
+    if(sel){const i=pts.indexOf(sel);const pv=i>0?pts[i-1]:null;h+='<div class="info"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="det-name">'+fmtDateLong(sel.date)+' · Giorno '+esc(sel.day)+'</div><div class="big" style="font-size:22px">'+fmt(sel.y,dec)+' '+unit+' '+(pv&&mk!=='rir'?delta(sel.y,pv.y,dec):'')+'</div>'+(sel.pr?'<span class="badge" style="margin-left:0">Record</span>':'')+'</div><button class="btn small" data-act="open-sess" data-id="'+sel.id+'">Apri seduta</button></div></div>';}
+    else h+='<div class="hint">Tocca il grafico per i dettagli di una seduta.'+(mk==='e1rm'||mk==='best'?' I punti pieni sono i record.':'')+'</div>';
+    const ys=pts.map(p=>p.y);const lastP=pts[pts.length-1];
+    if(mk==='rir')h+='<div class="stats"><div class="stat"><div class="k">Ultimo</div><div class="v">'+fmt(lastP.y)+'</div></div><div class="stat"><div class="k">Media</div><div class="v">'+fmt(avgOf(ys))+'</div></div><div class="stat"><div class="k">Sedute</div><div class="v">'+pts.length+'</div></div></div>';
+    else{const tr=(mk==='e1rm'||mk==='best')?trendOf(ex.id,w,ui.an.day):null;h+='<div class="stats"><div class="stat"><div class="k">Ultimo</div><div class="v">'+fmt(lastP.y,dec)+'</div></div><div class="stat"><div class="k">Migliore</div><div class="v">'+fmt(Math.max.apply(null,ys),dec)+'</div></div><div class="stat"><div class="k">'+(tr?'Tendenza':'Variazione')+'</div><div class="v'+(tr&&tr.cls==='up'?' pos':'')+'" style="font-size:15px">'+(tr?(tr.cls?signed(tr.pct)+'%/mese':'servono 4 sedute'):(pts.length>1?signed(lastP.y-pts[0].y,dec):'–'))+'</div></div></div>';}
+    if(mk==='e1rm'&&(ex.type==='bilanciere'||ex.type==='corpo')){const lp=hist[hist.length-1];const bw=bwAt(lp.date);if(bw&&lp.e1rm)h+='<div class="stats" style="grid-template-columns:1fr"><div class="stat"><div class="k">Massimale stimato rispetto al peso corporeo (ultima seduta)</div><div class="v">'+fmt(lp.e1rm/bw,2)+' × peso corporeo</div></div></div>';}
+  }
+  const notes={e1rm:'Formula di Epley su ripetizioni + RIR dell’ultima serie di ogni blocco, rest pause escluso. '+chartUnitNote(ex)+'. Sale se aumenti il carico, le ripetizioni o se a parità di lavoro ti resta più margine.',rir:'Media del RIR dell’ultima serie dei blocchi. Più basso vuol dire più vicino al cedimento. A parità di carico e ripetizioni, un RIR più alto indica che sei diventato più forte.',volume:'Serie × ripetizioni × carico. Scende quando aumenti il carico e riduci le ripetizioni, anche se lo stimolo per la crescita resta simile: tienilo solo come informazione di contorno.',best:'Ripetizioni o secondi della serie migliore della seduta.',reps:'Somma di ripetizioni o secondi della seduta.'};
+  if(days.length>1&&!ui.an.day)h+='<div class="hint">Questo esercizio compare in più giorni con ripetizioni diverse, per questo la linea fa su e giù: scegli un giorno per seguirne l’andamento. La tendenza confronta già ogni giorno con sé stesso.</div>';
+  h+='<div class="hint">'+esc(notes[mk]||'')+'</div>';
+  const recs=repRecords(ex.id);
+  if(recs.length)h+='<div class="sec">Record per numero di ripetizioni</div><div class="list">'+recs.slice(0,15).map(r=>'<button class="li" data-act="open-sess" data-id="'+r.sid+'"><span>'+r.r+' rip</span><span class="meta"><b style="color:#fff">'+(ex.type==='corpo'?'+':'')+fmt(r.l)+' '+T.unit.replace('zavorra ','')+'</b> · '+fmtDateShort(r.date)+'</span></button>').join('')+'</div><div class="hint">Il carico più alto mai usato per ogni numero di ripetizioni, rest pause escluso.</div>';
+  const recent=hist.slice(-5).reverse();
+  if(recent.length)h+='<div class="sec">Ultime sedute</div><div class="list">'+recent.map(p=>{const s=findSess(p.sid);const txt=s?s.entries.filter(e=>e.exId===ex.id&&!e.skipped&&hasDone(e)).map(entrySummary).join('  |  '):'';return '<button class="li" data-act="open-sess" data-id="'+p.sid+'"><span>'+fmtDateShort(p.date)+' · Giorno '+esc(p.day)+'<span class="meta ml">'+esc(txt)+'</span></span></button>';}).join('')+'</div>';
+  return h;
+}
+
+function anMuscoli(){
+  const w=windowFor(ui.an.weeks||null);const st=statsFor(w);
+  let h=weeksSeg();const rows=MUSCLES.filter(m=>st.mus[m].sets>0);
+  if(!rows.length)h+='<div class="empty">Nessuna serie in questo periodo.</div>';
+  else h+='<div class="sec">Media nel periodo</div><div class="mtable"><div class="mrow head"><span>Muscolo</span><span>Serie a sett.</span><span>Giorni a sett.</span><span>RIR</span></div>'+rows.map(m=>{const o=st.mus[m];return '<button class="mrow" data-act="an-muscle" data-m="'+esc(m)+'"><span>'+m+'</span><span>'+fmt(o.sets/w.weeks)+'</span><span>'+fmt(Object.keys(o.days).length/w.weeks)+'</span><span>'+(o.rn?fmt(o.rs/o.rn):'–')+'</span></button>';}).join('')+'</div><div class="hint">Serie: dirette = 1, indirette = 0,5. Giorni: sedute con almeno una serie diretta. RIR: media dell’ultima serie dei blocchi diretti. Tocca un muscolo per vederlo settimana per settimana.</div>';
+  return h+renderWeekly();
+}
+function muscleSheet(m){
+  const n=ui.an.weeks?Math.max(4,Math.min(12,ui.an.weeks)):12;const s0=mondayOf(new Date());const rows=[];
+  for(let k=0;k<n;k++){const s=addDays(s0,-7*k);rows.push({s,v:weekSets(s)[m]||0});}
+  const mx=Math.max.apply(null,[1].concat(rows.map(r=>r.v)));
+  const dir=Object.values(db.exercises).filter(x=>x.muscles.p.indexOf(m)>=0).map(x=>x.name);
+  const ind=Object.values(db.exercises).filter(x=>x.muscles.s.indexOf(m)>=0).map(x=>x.name);
+  showSheet('<h2>'+esc(m)+'</h2><div class="meta">Serie per settimana, ultime '+n+' settimane</div><div class="card" style="margin-top:10px">'+rows.map(r=>'<div class="bar-row"><span>'+weekLabel(r.s)+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(r.v/mx*100).toFixed(1)+'%"></div></div><div class="bar-val">'+fmt(r.v)+'</div></div>').join('')+'</div>'+(dir.length?'<div class="sec">Esercizi diretti</div><div class="meta" style="font-size:14px">'+esc(dir.join(', '))+'</div>':'')+(ind.length?'<div class="sec">Esercizi indiretti</div><div class="meta" style="font-size:14px">'+esc(ind.join(', '))+'</div>':''));
+}
+
+function cmpRows(rows,head,colorDelta){
+  return '<div class="mtable"><div class="mrow head"><span>'+head+'</span><span>Prima</span><span>Ora</span><span>Diff.</span></div>'+rows.map(r=>{
+    const d=(r.a!=null&&r.b!=null)?(r.pct?(r.a?(r.b-r.a)/r.a*100:null):r.b-r.a):null;
+    const ds=d==null?'–':Math.abs(d)<0.05?'=':signed(d,r.pct?1:r.dec)+(r.pct?'%':'');
+    return '<div class="mrow"><span>'+esc(r.l)+'</span><span>'+(r.a==null?'–':fmt(r.a,r.dec))+'</span><span>'+(r.b==null?'–':fmt(r.b,r.dec))+'</span><span class="'+(colorDelta&&d!=null&&d>=0.05?'pos':'')+'">'+ds+'</span></div>';}).join('')+'</div>';
+}
+function anConfronto(){
+  const n=ui.an.cmp;const cur=windowFor(n,0),prev=windowFor(n,1);const A=statsFor(prev),B=statsFor(cur);
+  let h=segHTML('an-cmp',[['2','2 sett.'],['4','4 sett.'],['8','8 sett.']],String(n));
+  h+='<div class="meta">Ora: '+rangeLabel(cur)+' · Prima: '+rangeLabel(prev)+'</div>';
+  if(!A.sessions&&!B.sessions)return h+'<div class="empty">Nessuna seduta in questi periodi.</div>';
+  if(!A.sessions)h+='<div class="hint">Nel periodo precedente non ci sono sedute: il confronto diventa utile più avanti.</div>';
+  const wa=weightStats(prev),wb=weightStats(cur);
+  h+='<div class="sec">Generale</div>'+cmpRows([
+    {l:'Sedute a sett.',a:A.sessions?A.sessions/prev.weeks:null,b:B.sessions?B.sessions/cur.weeks:null,dec:1},
+    {l:'Serie a sett.',a:A.sessions?A.sets/prev.weeks:null,b:B.sessions?B.sets/cur.weeks:null,dec:0},
+    {l:'RIR medio',a:A.rir,b:B.rir,dec:1},
+    {l:'Peso medio kg',a:wa?wa.mean:null,b:wb?wb.mean:null,dec:1}],'',false);
+  const ex=chartExercises().map(x=>{const k=typeOf(x).load?'e1rm':'best';const hp=historyFor(x.id);const pa=hp.filter(p=>inWin(p.date,prev)&&p[k]!=null).map(p=>p[k]);const pb=hp.filter(p=>inWin(p.date,cur)&&p[k]!=null).map(p=>p[k]);return {l:x.name,a:pa.length?avgOf(pa):null,b:pb.length?avgOf(pb):null,dec:1,pct:true};}).filter(r=>r.a!=null||r.b!=null);
+  if(ex.length)h+='<div class="sec">Prestazione per esercizio</div>'+cmpRows(ex,'',true)+'<div class="hint">Media del massimale stimato (o della serie migliore per gli esercizi senza carico) nelle sedute di ciascun periodo.</div>';
+  const mus=MUSCLES.filter(m=>A.mus[m].sets>0||B.mus[m].sets>0).map(m=>({l:m,a:A.sessions?A.mus[m].sets/prev.weeks:null,b:B.sessions?B.mus[m].sets/cur.weeks:null,dec:1}));
+  if(mus.length)h+='<div class="sec">Serie a settimana per muscolo</div>'+cmpRows(mus,'',false);
+  return h;
+}
+
+const STUDIES=[
+  {t:'Volume di allenamento',items:[
+    {ti:'The Resistance Training Dose Response: Meta-Regressions Exploring the Effects of Weekly Volume and Frequency on Muscle Hypertrophy and Strength Gains',au:'Pelland JC et al.',jo:'Sports Medicine',y:2026,de:'Revisione sistematica con meta-regressioni · 67 studi, 2058 partecipanti',su:'Più serie settimanali si associano a più crescita e più forza, con rendimenti decrescenti, più marcati per la forza. Contare come metà le serie indirette descrive i dati meglio degli altri metodi. La frequenza conta per la forza, poco o nulla per la crescita.',li:'Studi eterogenei, partecipanti in gran parte giovani uomini: descrive tendenze medie, non soglie personali.',doi:'10.1007/s40279-025-02344-w'},
+    {ti:'Dose-response relationship between weekly resistance training volume and increases in muscle mass: A systematic review and meta-analysis',au:'Schoenfeld BJ, Ogborn D, Krieger JW',jo:'Journal of Sports Sciences',y:2017,de:'Revisione sistematica e metanalisi · 15 studi',su:'Relazione graduale tra volume e crescita: in media, più serie settimanali per muscolo portano più ipertrofia.',li:'Pochi studi e metodi di misura diversi; il confronto per fasce di volume è al limite della significatività.',doi:'10.1080/02640414.2016.1210197'},
+    {ti:'Total Number of Sets as a Training Volume Quantification Method for Muscle Hypertrophy: A Systematic Review',au:'Baz-Valle E, Fontes-Villalba M, Santos-Concejero J',jo:'Journal of Strength and Conditioning Research',y:2021,de:'Revisione sistematica · 14 RCT su persone allenate',su:'Contare le serie portate al cedimento o vicino è un modo adeguato di misurare il volume per l’ipertrofia, tra circa 6 e oltre 20 ripetizioni, se le altre variabili restano uguali.',li:'Revisione qualitativa senza metanalisi; non indica un numero ottimale di serie.',doi:'10.1519/JSC.0000000000002776'}]},
+  {t:'Vicinanza al cedimento e RIR',items:[
+    {ti:'Exploring the Dose-Response Relationship Between Estimated Resistance Training Proximity to Failure, Strength Gain, and Muscle Hypertrophy: A Series of Meta-Regressions',au:'Robinson ZP et al.',jo:'Sports Medicine',y:2024,de:'Metanalisi con meta-regressioni esplorative',su:'La crescita muscolare aumenta man mano che le serie si chiudono più vicine al cedimento; per la forza il RIR sembra contare poco.',li:'Il RIR degli studi è stato stimato a posteriori; gli autori la presentano come analisi esplorativa.',doi:'10.1007/s40279-024-02069-2'},
+    {ti:'Influence of Resistance Training Proximity-to-Failure on Skeletal Muscle Hypertrophy: A Systematic Review with Meta-analysis',au:'Refalo MC et al.',jo:'Sports Medicine',y:2023,de:'Revisione sistematica e metanalisi · 15 studi',su:'Arrivare al cedimento muscolare momentaneo non dà un vantaggio chiaro rispetto a fermarsi poco prima; il rapporto tra vicinanza al cedimento e crescita potrebbe non essere lineare.',li:'Definizioni di cedimento diverse tra gli studi.',doi:'10.1007/s40279-022-01784-y'},
+    {ti:'Accuracy in Predicting Repetitions to Task Failure in Resistance Exercise: A Scoping Review and Exploratory Meta-analysis',au:'Halperin I et al.',jo:'Sports Medicine',y:2022,de:'Scoping review e metanalisi esplorativa · 12 studi, 414 partecipanti',su:'In media si sottostima di circa una ripetizione quante ne restano prima del cedimento; la stima migliora vicino al cedimento, con poche ripetizioni e nelle serie successive.',li:'Eterogeneità molto alta tra gli studi.',doi:'10.1007/s40279-021-01559-x'},
+    {ti:'Novel Resistance Training-Specific Rating of Perceived Exertion Scale Measuring Repetitions in Reserve',au:'Zourdos MC et al.',jo:'Journal of Strength and Conditioning Research',y:2016,de:'Studio sperimentale comparativo · 29 partecipanti',su:'Propone la scala di sforzo basata sulle ripetizioni in riserva e mostra che si lega alla velocità del bilanciere: è la base del RIR che segni nell’app.',li:'Campione piccolo e un solo esercizio (squat).',doi:'10.1519/JSC.0000000000001049'}]},
+  {t:'Carico e ripetizioni',items:[
+    {ti:'Strength and Hypertrophy Adaptations Between Low- vs. High-Load Resistance Training: A Systematic Review and Meta-analysis',au:'Schoenfeld BJ et al.',jo:'Journal of Strength and Conditioning Research',y:2017,de:'Revisione sistematica e metanalisi · 21 studi',su:'Con serie portate al cedimento la crescita è simile con carichi bassi e alti; la forza massimale migliora di più con carichi alti.',li:'Tutte le serie a cedimento, condizione diversa dalla pratica abituale.',doi:'10.1519/JSC.0000000000002200'},
+    {ti:'Resistance Training Load Effects on Muscle Hypertrophy and Strength Gain: Systematic Review and Network Meta-analysis',au:'Lopez P et al.',jo:'Medicine and Science in Sports and Exercise',y:2021,de:'Revisione sistematica e network metanalisi · 28 studi, 747 partecipanti',su:'Crescita simile con carichi bassi, moderati e alti; forza migliore con carichi moderati e alti.',li:'Studi brevi; i guadagni maggiori si vedono nei principianti.',doi:'10.1249/MSS.0000000000002585'}]},
+  {t:'Frequenza',items:[
+    {ti:'How many times per week should a muscle be trained to maximize muscle hypertrophy? A systematic review and meta-analysis of studies examining the effects of resistance training frequency',au:'Schoenfeld BJ, Grgic J, Krieger J',jo:'Journal of Sports Sciences',y:2019,de:'Revisione sistematica e metanalisi · 25 studi',su:'A parità di serie settimanali, allenare un muscolo una, due o tre volte a settimana dà una crescita simile: la frequenza si può scegliere in base a preferenze e organizzazione.',li:'Senza parità di volume, le frequenze più alte mostrano un piccolo vantaggio.',doi:'10.1080/02640414.2018.1555906'}]},
+  {t:'Deficit, peso corporeo e proteine',items:[
+    {ti:'Energy deficiency impairs resistance training gains in lean mass but not strength: A meta-analysis and meta-regression',au:'Murphy C, Koehler K',jo:'Scandinavian Journal of Medicine & Science in Sports',y:2022,de:'Revisione sistematica, metanalisi e meta-regressione',su:'In deficit calorico i guadagni di massa magra si riducono, quelli di forza no. Deficit attorno a 500 kcal al giorno hanno annullato, in media, i guadagni di massa magra.',li:'Il deficit è spesso stimato in modo indiretto; studi per lo più brevi.',doi:'10.1111/sms.14075'},
+    {ti:'Effect of two different weight-loss rates on body composition and strength and power-related performance in elite athletes',au:'Garthe I et al.',jo:'International Journal of Sport Nutrition and Exercise Metabolism',y:2011,de:'Studio randomizzato controllato · 24 atleti',su:'Gli atleti con un calo di circa 0,7% del peso a settimana hanno aumentato la massa magra; quelli che sono calati più in fretta no.',li:'Campione piccolo di atleti d’élite; durata diversa tra i due gruppi.',doi:'10.1123/ijsnem.21.2.97'},
+    {ti:'Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation',au:'Helms ER, Aragon AA, Fitschen PJ',jo:'Journal of the International Society of Sports Nutrition',y:2014,de:'Review narrativa con raccomandazioni',su:'Per conservare la massa muscolare indica un calo di peso di circa 0,5–1% a settimana e proteine tra 2,3 e 3,1 g per kg di massa magra.',li:'Review narrativa, pensata per bodybuilder in preparazione a una gara.',doi:'10.1186/1550-2783-11-20'},
+    {ti:'A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults',au:'Morton RW et al.',jo:'British Journal of Sports Medicine',y:2018,de:'Revisione sistematica, metanalisi e meta-regressione · 49 studi, 1863 partecipanti',su:'Le proteine aumentano i guadagni di forza e di massa con l’allenamento; oltre circa 1,6 g per kg al giorno il beneficio medio sulla massa magra non cresce più.',li:'È un valore medio: alcune persone, soprattutto in deficit, possono trarre vantaggio da quantità più alte.',doi:'10.1136/bjsports-2017-097608'}]}
+];
+function anStudi(){
+  let h='<div class="hint" style="font-size:13.5px">Gli studi su cui si basano i calcoli e le spiegazioni di questa sezione. Il disegno dice quanto pesa la prova: una metanalisi riassume molti studi, un singolo studio o una review narrativa pesano meno. Tocca “Apri il paper” per leggere l’originale.</div>';
+  STUDIES.forEach(g=>{h+='<div class="sec">'+esc(g.t)+'</div>'+g.items.map(s=>'<div class="card study"><div class="t">'+esc(s.ti)+'</div><div class="src">'+esc(s.au)+' · '+esc(s.jo)+' · '+s.y+'</div><span class="tag">'+esc(s.de)+'</span><p>'+esc(s.su)+'</p><p class="lim">Limite: '+esc(s.li)+'</p><a href="https://doi.org/'+s.doi+'" target="_blank" rel="noopener noreferrer">Apri il paper →</a></div>').join('');});
+  return h;
 }
 
 /* ---------- Peso ---------- */
@@ -682,6 +877,7 @@ function renderScheda(){
   h+='<div class="sec">Impostazioni e dati</div><div class="card"><div class="field" style="margin-top:0"><label>Peso del bilanciere (kg)</label><input class="inp" inputmode="decimal" data-ch="bar-kg" value="'+valStr(db.settings.barKg)+'"></div><div class="hint">Serve a calcolare il carico totale degli esercizi col bilanciere, che segni per lato.</div>';
   h+='<button class="btn block" data-act="exp-csv">Esporta in CSV (Excel, Numbers)</button><button class="btn block" data-act="exp-json">Backup completo</button><button class="btn block ghost" data-act="imp-json">Ripristina da backup</button>';
   h+='<div class="hint">Ultimo backup: '+(db.settings.lastBackup?fmtDateLong(db.settings.lastBackup):'mai')+'. I dati esistono solo su questo iPhone: un backup ogni tanto ti mette al sicuro.</div>'+(storageOk?'':'<div class="msg">Attenzione: il salvataggio locale non è disponibile in questa finestra.</div>')+'</div>';
+  h+='<div class="sec">Frasi all’apertura</div><div class="card"><div class="field" style="margin-top:0"><label>Le tue frasi, una per riga</label><textarea class="inp" data-f="phrases" rows="6" placeholder="Scrivi qui le frasi che vuoi vedere quando apri l’app">'+esc((db.settings&&db.settings.customPhrases)||'')+'</textarea></div><div class="hint">'+(customPhrases().length?'All’apertura compare una di queste '+customPhrases().length+' frasi, a caso.':'Finché la casella è vuota, compaiono le frasi predefinite.')+' Si salva da sola mentre scrivi.</div></div>';
   return h+'</div>';
 }
 function slotEditorHTML(){
@@ -805,10 +1001,15 @@ const ACT={
   'edit-sess':t=>{const s=findSess(t.dataset.id);closeSheet();if(!s)return;if(s.status==='in_corso'){ui.tab='oggi';ui.editingId=null;}else ui.editingId=s.id;ui.reorder=false;render();window.scrollTo(0,0);},
   'del-sess':t=>{const id=t.dataset.id;const s=findSess(id);if(!s)return;confirmSheet('Eliminare la seduta?','Giorno '+s.day+', '+fmtDateLong(s.date)+'. L’operazione non si può annullare.','Elimina',()=>{db.sessions=db.sessions.filter(x=>x.id!==id);if(ui.editingId===id)ui.editingId=null;save();render();toast('Seduta eliminata');});},
   'add-past':t=>{const s=newSession(t.dataset.v,t.dataset.d,activeScheda().id);s.status='completata';db.sessions.push(s);save();closeSheet();ui.editingId=s.id;ui.reorder=false;render();window.scrollTo(0,0);},
-  'metric':t=>{ui.chart.metric=t.dataset.v;ui.chart.sel=null;render();},
-  'period':t=>{ui.chart.period=t.dataset.v;render();},
+  'an-view':t=>{ui.an.view=t.dataset.v;ui.an.sel=null;render();window.scrollTo(0,0);},
+  'an-weeks':t=>{ui.an.weeks=+t.dataset.v;ui.an.sel=null;render();},
+  'an-metric':t=>{ui.an.metric=t.dataset.v;ui.an.sel=null;render();},
+  'an-day':t=>{ui.an.day=t.dataset.v;ui.an.sel=null;render();},
+  'an-cmp':t=>{ui.an.cmp=+t.dataset.v;render();},
+  'an-ex':t=>{ui.an.view='esercizi';ui.an.exId=t.dataset.id;ui.an.day='';ui.an.metric='e1rm';ui.an.sel=null;render();window.scrollTo(0,0);},
+  'an-muscle':t=>muscleSheet(t.dataset.m),
   'wperiod':t=>{ui.weight.period=t.dataset.v;render();},
-  'chart-tap':(t,e)=>{const k=t.dataset.k;const g=ui.geo[k];const svg=t.querySelector('svg');if(!g||!svg)return;const r=svg.getBoundingClientRect();const x=(e.clientX-r.left)*(g.W/r.width);let best=null,bd=1e9;g.pts.forEach(p=>{const d=Math.abs(p.x-x);if(d<bd){bd=d;best=p;}});if(!best)return;if(k==='ex')ui.chart.sel=best.id;else ui.weight.sel=best.id;render();},
+  'chart-tap':(t,e)=>{const k=t.dataset.k;const g=ui.geo[k];const svg=t.querySelector('svg');if(!g||!svg)return;const r=svg.getBoundingClientRect();const x=(e.clientX-r.left)*(g.W/r.width);let best=null,bd=1e9;g.pts.forEach(p=>{const d=Math.abs(p.x-x);if(d<bd){bd=d;best=p;}});if(!best)return;if(k==='ex')ui.an.sel=best.id;else ui.weight.sel=best.id;render();},
   'week-prev':()=>{ui.weekOffset--;render();},
   'week-next':()=>{if(ui.weekOffset<0)ui.weekOffset++;render();},
   'w-save':()=>{const kg=num($('#w-kg').value);const d=$('#w-date').value||todayStr();if(kg==null||kg<=0){toast('Inserisci il peso');return;}db.weights=db.weights.filter(w=>w.date!==d);db.weights.push({id:uid(),date:d,kg});save();render();toast('Peso salvato');},
@@ -837,7 +1038,7 @@ const ACT={
 const CH={
   'start-date':t=>{ui.startDate=t.value||null;},
   'sess-date':t=>{const s=edSess();if(s&&t.value){s.date=t.value;save();render();}},
-  'chart-ex':t=>{ui.chart.exId=t.value;ui.chart.sel=null;render();},
+  'an-ex-sel':t=>{ui.an.exId=t.value;ui.an.sel=null;ui.an.day='';render();},
   'sc-select':t=>{db.activeSchedaId=t.value;save();render();},
   'bar-kg':t=>{const v=num(t.value);if(v!=null&&v>=0){db.settings.barKg=v;save();toast('Peso del bilanciere salvato');}},
   'se-type':t=>{syncSlotDraft();ui.slotDraft.ex.type=t.value;showSheet(slotEditorHTML());},
@@ -850,6 +1051,7 @@ document.addEventListener('input',e=>{
   const t=e.target;const f=t.dataset&&t.dataset.f;if(!f)return;
   if(f==='load'||f==='reps'||f==='rir'){const s=edSess();if(!s)return;const st=s.entries[+t.dataset.e].blocks[+t.dataset.b].sets[+t.dataset.s];st[f]=num(t.value);if(f==='rir')t.classList.remove('need');const m=$('#msg-'+t.dataset.e);if(m)m.textContent='';save();}
   else if(f==='snote'){const s=edSess();if(s){s.note=t.value;save();}}
+  else if(f==='phrases'){db.settings.customPhrases=t.value;save();}
   else if(f==='pq'){const q=t.value.trim().toLowerCase();document.querySelectorAll('[data-act="pick-ex"]').forEach(b=>{b.style.display=!q||b.dataset.n.indexOf(q)>=0?'':'none';});}
 });
 document.addEventListener('change',e=>{const t=e.target;const c=t.dataset&&t.dataset.ch;if(c&&CH[c])CH[c](t);});
@@ -857,10 +1059,24 @@ document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches
 
 /* ---------- Frase all'apertura ---------- */
 let hiddenAt=null;
-function showSplash(){const sp=$('#splash');$('#phrase').textContent=PHRASES[Math.floor(Math.random()*PHRASES.length)];sp.classList.remove('hide');clearTimeout(showSplash.t);showSplash.t=setTimeout(()=>sp.classList.add('hide'),2800);}
+function customPhrases(){return String((db.settings&&db.settings.customPhrases)||'').split('\n').map(x=>x.trim()).filter(Boolean);}
+function showSplash(){const sp=$('#splash');const own=customPhrases();const list=own.length?own:PHRASES;const txt=list[Math.floor(Math.random()*list.length)];const p=$('#phrase');p.textContent=txt;p.style.fontSize=txt.length>140?'19px':txt.length>80?'22px':'';sp.classList.remove('hide');clearTimeout(showSplash.t);showSplash.t=setTimeout(()=>sp.classList.add('hide'),Math.min(6000,2800+Math.max(0,txt.length-60)*25));}
 $('#splash').addEventListener('click',()=>$('#splash').classList.add('hide'));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>60*60*1000){showSplash();render();}});
 
+function demoData(){
+  const sc=activeScheda();const mon=mondayOf(new Date());const off={A:0,B:1,C:3,D:4};let created=Date.now()-2e9;let seedN=7;
+  const rand=()=>{seedN=(seedN*9301+49297)%233280;return seedN/233280;};const r25=x=>Math.round(x/2.5)*2.5;
+  for(let wk=8;wk>=1;wk--){const prog=8-wk;
+    sc.days.forEach(d=>{const date=dStr(addDays(mon,-7*wk+(off[d.letter]||0)));const occ={};const entries=[];
+      d.slots.forEach(sl=>{occ[sl.exId]=occ[sl.exId]||0;const key=d.letter+'|'+sl.exId+'|'+occ[sl.exId];occ[sl.exId]++;
+        const blocks=sl.blocks.map(b=>{const sets=b.sets.map(st=>{let load=st.load,reps=st.reps;if(load)load=r25(load*(1+0.012*prog));if(sl.exId==='squat'&&prog>=5&&load){load+=2.5;reps=Math.max(1,reps-1);}return {load,reps,rir:null,done:true};});sets[sets.length-1].rir=[1,2,2,3][Math.floor(rand()*4)];return {kind:b.kind,sets};});
+        entries.push({id:uid(),slotKey:key,exId:sl.exId,note:'',skipped:false,blocks});});
+      created+=1000;db.sessions.push({id:uid(),date,day:d.letter,schedaId:sc.id,status:'completata',note:'',createdAt:created,entries});});}
+  const t=todayDate();for(let k=56;k>=0;k-=3)db.weights.push({id:uid(),date:dStr(addDays(t,-k)),kg:Math.round((85.6-(56-k)*0.035+(rand()-0.5)*0.6)*10)/10});
+  save();
+}
+if(DEMO&&!db.sessions.length)demoData();
 render();showSplash();
 let topLevel=true;try{topLevel=window.top===window.self;}catch(e){topLevel=false;}
 if(topLevel&&'serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}
